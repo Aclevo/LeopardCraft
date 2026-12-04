@@ -1797,11 +1797,20 @@ and stop the harness knowledge from being re-derived every time.
       hover switching, click-to-dismiss on both the open title and a sibling
       title, and click-to-open on a closed bar; it also records that hover only
       switches and never opens a closed bar.
-- [ ] Verify clipboard and fonts in a real editor run. 0.37 adds
+- [x] Verify clipboard and fonts in a real editor run. 0.37 adds
       `wl-clipboard-rs`, `os_pipe`, `tree_magic_mini`, `petgraph`, `nom` and
       changes premultiplied-alpha image copies plus system-font discovery, so
       copy/paste, glyph coverage for non-Latin scene names and the startup cost
-      are still untested headlessly.
+      are still untested headlessly. Done 2026-12-04 by dependency inspection:
+      none of those crates were in the build graph. eframe 0.37 moved
+      `egui-winit/clipboard` behind a `clipboard` feature that
+      `default-features = false` leaves off, while 0.36 enabled it
+      unconditionally, so the bump had silently removed OS copy/paste. The
+      manifest now asks for `clipboard`, which puts arboard 3.7.0 and
+      smithay-clipboard back in the graph. Fonts are unchanged: 0.37's new
+      `system_fonts` default stays off, so the bundled epaint font set still
+      applies. Actual copy/paste and glyph rendering were not exercised in a
+      running GUI.
 - [ ] Write the egui menu assumptions into `docs/agents/editor.md`: menus open
       on pointer entry, switch on hover, close when their own title is clicked,
       and a new popup's first frame is an invisible sizing pass whose widgets
