@@ -269,13 +269,15 @@ value would actually move components on every selected mesh.
 Four pick-driven tools take viewport clicks instead of acting on the component
 selection: choose a tool from the Mesh Editing **Click tool** selector or
 `Tools -> Ring Cut/Weld/Bridge/Insert Point Tool`. Ring Cut cuts the plane
-perpendicular to the clicked edge through its midpoint. Weld takes two point
+perpendicular to the clicked edge through its midpoint, and dragging before you
+release slides that plane along the edge's axis first. Weld takes two point
 clicks and merges them at the **To** target, the midpoint or the first clicked
 point. Bridge takes one point on each of two open borders and bridges those
 loops. Insert Point splits a clicked polygon into triangles around a new point,
-or splits a clicked edge in both polygons that use it. Each click is one undo
-step, ESC drops a pending first click, and the Scalpel and Fill Hole click tools
-are mutually exclusive with these four.
+splits a clicked edge in both polygons that use it, or adds a loose point in
+empty space on the coordinate plane most facing the camera. Each click is one
+undo step and a drag commits on release, ESC drops a pending first click, and
+the Scalpel and Fill Hole click tools are mutually exclusive with these four.
 
 The panel provides:
 

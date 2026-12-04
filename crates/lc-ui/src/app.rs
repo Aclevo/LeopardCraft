@@ -396,10 +396,10 @@ impl MeshPickTool {
 
     pub(super) fn hint(self) -> &'static str {
         match self {
-            Self::RingCut => "click an edge to cut the plane through it",
+            Self::RingCut => "click an edge, or drag to slide the cut plane",
             Self::Weld => "click a point, then a second point to merge",
             Self::Bridge => "click a point on each of two open borders",
-            Self::InsertPoint => "click inside a polygon or on one of its edges",
+            Self::InsertPoint => "click a polygon, its edge, or empty space",
         }
     }
 }
@@ -555,6 +555,19 @@ struct BoxSelect {
     current: Pos2,
     base: Vec<NodeId>,
     additive: bool,
+}
+
+/// An in-progress Ring Cut drag: the picked edge fixes the cut axis and the
+/// plane slides with the pointer until the button is released (source 46).
+struct RingCutDrag {
+    axis: usize,
+    base_offset: f32,
+    offset: f32,
+    start_pointer: Pos2,
+    /// Unit screen direction of the pointer travel that increases the offset.
+    screen_dir: Vec2,
+    /// World units per pixel along that direction.
+    world_per_pixel: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -956,6 +969,8 @@ pub struct LeopardApp {
     pick_tool: Option<MeshPickTool>,
     /// First clicked point of a two-click pick tool (Weld, Bridge).
     pick_start: Option<u32>,
+    /// The Ring Cut drag in progress, if the pointer is sliding a cut plane.
+    ring_cut_drag: Option<RingCutDrag>,
     /// Cheetah3D's Weld `To` property: midpoint or first point.
     mesh_weld_to: lc_geom::WeldTarget,
     mesh_subdivide_levels: u32,
@@ -1101,6 +1116,7 @@ impl LeopardApp {
             scalpel_start: None,
             pick_tool: None,
             pick_start: None,
+            ring_cut_drag: None,
             mesh_weld_to: lc_geom::WeldTarget::default(),
             mesh_subdivide_levels: 1,
             mesh_subdivide_scheme: lc_geom::SubdivisionKind::default(),

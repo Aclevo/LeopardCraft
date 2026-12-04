@@ -819,6 +819,23 @@ pub fn insert_point(mesh: &Mesh, face: u32, pick: InsertPointPick) -> Result<(Me
     }
 }
 
+/// Add one point that no polygon uses, the way Cheetah3D's Insert Point tool
+/// creates a point from a click in empty space (source 49).
+///
+/// The manual puts that click on the coordinate axis plane most facing the
+/// active camera and says the point is only visible in point mode. Resolving
+/// the position and switching modes needs a camera and a UI, so the caller does
+/// both and this function only extends the mesh. The point gets no UV slot
+/// because no corner references it yet, so there is nothing to map.
+pub fn insert_free_point(mesh: &Mesh, position: Vec3) -> Result<(Mesh, u32), String> {
+    if !position.is_finite() {
+        return Err("the inserted point must be a finite position".into());
+    }
+    let mut out = mesh.clone();
+    let point = out.add_point(position);
+    Ok((out, point))
+}
+
 /// Where one end of a Scalpel cut lands on the polygon being cut.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ScalpelPick {
@@ -4555,6 +4572,36 @@ mod tests {
         assert!(inset.validate().is_ok());
         let bevel = bevel_faces(&cube, &[0], 0.1, 0.05);
         assert!(bevel.validate().is_ok());
+    }
+
+    #[test]
+    fn insert_free_point_adds_a_point_no_polygon_uses() {
+        let quad = Mesh::from_polygons(
+            "quad",
+            vec![
+                Vec3::new(-1.0, -1.0, 0.0),
+                Vec3::new(1.0, -1.0, 0.0),
+                Vec3::new(1.0, 1.0, 0.0),
+                Vec3::new(-1.0, 1.0, 0.0),
+            ],
+            vec![vec![0, 1, 2, 3]],
+        );
+        let (out, point) =
+            insert_free_point(&quad, Vec3::new(3.0, 0.0, 4.0)).expect("a finite point is added");
+        assert_eq!(out.positions.len(), 5);
+        assert_eq!(out.positions[point as usize], Vec3::new(3.0, 0.0, 4.0));
+        assert_eq!(out.polygons.len(), 1);
+        assert_eq!(out.polygons[0].corners.len(), 4);
+        assert!(
+            out.polygons[0]
+                .corners
+                .iter()
+                .all(|corner| corner.point != point),
+            "the new point stays loose"
+        );
+        assert!(out.validate().is_ok(), "a loose point is valid");
+        assert!(out.uvs.is_empty(), "a loose point needs no UV slot");
+        assert!(insert_free_point(&quad, Vec3::splat(f32::NAN)).is_err());
     }
 
     #[test]

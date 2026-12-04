@@ -669,6 +669,55 @@ impl LeopardApp {
                 }
             }
         }
+        if self.mesh_edit && self.pick_tool == Some(MeshPickTool::RingCut) {
+            if let Some(mut drag) = self.ring_cut_drag.take() {
+                if let Some(pointer) = pointer {
+                    if response.dragged_by(egui::PointerButton::Primary) {
+                        self.slide_ring_cut(&mut drag, pointer);
+                    }
+                }
+                if response.drag_stopped_by(egui::PointerButton::Primary) {
+                    self.finish_ring_cut_drag(drag);
+                } else {
+                    self.ring_cut_drag = Some(drag);
+                }
+                return;
+            }
+            if drag_started {
+                // egui reports a drag only after the pointer has moved, so the
+                // edge is picked where the button went down, not where the
+                // pointer is now.
+                let anchor = ui.input(|i| i.pointer.press_origin()).or(pointer);
+                if let Some(anchor) = anchor {
+                    let view = PickView {
+                        rect,
+                        pixel_w,
+                        pixel_h,
+                    };
+                    if let Some((id, mesh)) = self.selected_editable_mesh() {
+                        if let Some(node) = evaluated.node(id) {
+                            if let Some((a, b, _)) =
+                                self.pick_mesh_edge_under(&mesh, node.world, view, anchor)
+                            {
+                                if let Some(drag) =
+                                    self.begin_ring_cut_drag(&mesh, node.world, view, anchor, a, b)
+                                {
+                                    self.mesh_axis = drag.axis;
+                                    self.mesh_offset = drag.offset;
+                                    self.status = format!(
+                                        "Ring Cut: drag to slide the {}-plane, release to cut",
+                                        ["X", "Y", "Z"][drag.axis]
+                                    );
+                                    self.ring_cut_drag = Some(drag);
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if let Some(mut drag) = self.gizmo_drag.take() {
             if response.dragged_by(egui::PointerButton::Primary) {
                 if let Some(pointer) = pointer {
@@ -718,7 +767,7 @@ impl LeopardApp {
                                             self.ring_cut_click_at(a, b);
                                         } else {
                                             self.status =
-                                                "Ring Cut: click an edge to cut the plane through it"
+                                                "Ring Cut: click an edge, or drag to slide the cut plane"
                                                     .into();
                                         }
                                     }
@@ -800,9 +849,16 @@ impl LeopardApp {
                                             Some((face, pick)) => {
                                                 self.insert_point_click_at(face, pick)
                                             }
-                                            None => {
-                                                self.status = "Insert Point: click a polygon or one of its edges".into();
-                                            }
+                                            None => match self
+                                                .pick_empty_space_point(node.world, view, pointer)
+                                            {
+                                                Some((position, axis)) => {
+                                                    self.insert_free_point_at(position, axis)
+                                                }
+                                                None => {
+                                                    self.status = "Insert Point: click a polygon, one of its edges, or empty space".into();
+                                                }
+                                            },
                                         }
                                     }
                                 }

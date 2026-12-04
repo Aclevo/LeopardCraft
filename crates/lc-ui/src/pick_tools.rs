@@ -16,6 +16,7 @@ impl LeopardApp {
     pub(super) fn activate_pick_tool(&mut self, tool: Option<MeshPickTool>) {
         self.pick_tool = tool;
         self.pick_start = None;
+        self.ring_cut_drag = None;
         if tool.is_some() {
             self.scalpel_tool = false;
             self.scalpel_start = None;
@@ -60,6 +61,28 @@ impl LeopardApp {
         };
     }
 
+    /// Write one edited mesh back through the shared one-undo-step command.
+    fn commit_mesh_geometry(&mut self, id: NodeId, mesh: Mesh) -> bool {
+        let Some(node) = self.doc.scene.get(id) else {
+            return false;
+        };
+        let before = Shape::of(node);
+        let mut after = before.clone();
+        after.kind = match after.kind {
+            NodeKind::Mesh { geometry } => NodeKind::Mesh {
+                geometry: geometry.with_mesh(mesh),
+            },
+            other => other,
+        };
+        self.history.execute(
+            &mut self.doc,
+            Box::new(SetShapesCmd {
+                edits: vec![(id, before, after)],
+            }),
+        );
+        true
+    }
+
     fn assign_mesh_components(&mut self, id: NodeId, components: Vec<u32>) {
         self.mesh_selected = components.clone();
         self.mesh_components.insert(id, components);
@@ -70,32 +93,18 @@ impl LeopardApp {
     /// The shipped Ring Cut is an axis-aligned plane slice, so the edge picks
     /// the world axis its direction runs along and the plane through the edge's
     /// midpoint at that offset, which puts the new loop across the edge ring.
-    /// The manual's drag-to-slide ring insertion (source 46) is not reproduced;
-    /// `TODO.md` §6b records that gap.
+    /// A click cuts at the midpoint; dragging first slides the plane and cuts
+    /// on release (`begin_ring_cut_drag`, source 46). The manual's Shift-drag
+    /// normal move is still a gap that `TODO.md` §6b records.
     pub(super) fn ring_cut_click_at(&mut self, a: u32, b: u32) {
         let Some((_id, mesh)) = self.pick_tool_mesh() else {
             self.pick_tool_refusal();
             return;
         };
-        let (Some(start), Some(end)) = (
-            mesh.positions.get(a as usize).copied(),
-            mesh.positions.get(b as usize).copied(),
-        ) else {
+        let Some((axis, offset)) = ring_cut_plane(&mesh, a, b) else {
             self.status = "Ring Cut: click an edge of the mesh".into();
             return;
         };
-        let direction = (end - start).normalize_or_zero();
-        if direction == Vec3::ZERO {
-            self.status = "Ring Cut: that edge has no direction".into();
-            return;
-        }
-        let mut axis = 0;
-        for candidate in 1..3 {
-            if direction[candidate].abs() > direction[axis].abs() {
-                axis = candidate;
-            }
-        }
-        let offset = (start[axis] + end[axis]) * 0.5;
         self.mesh_axis = axis;
         self.mesh_offset = offset;
         if !self.mesh_ring_cut_ready() {
@@ -110,6 +119,147 @@ impl LeopardApp {
                 ["X", "Y", "Z"][axis]
             );
         }
+    }
+
+    /// Begin sliding the Ring Cut plane picked at `pointer`, which the caller
+    /// takes from the press position so the edge hit happens where the button
+    /// went down. The drag slides along the edge's axis; the release commits.
+    pub(super) fn begin_ring_cut_drag(
+        &self,
+        mesh: &Mesh,
+        world: Mat4,
+        view: PickView,
+        pointer: Pos2,
+        a: u32,
+        b: u32,
+    ) -> Option<RingCutDrag> {
+        let (axis, offset) = ring_cut_plane(mesh, a, b)?;
+        let (Some(start), Some(end)) = (
+            mesh.positions.get(a as usize).copied(),
+            mesh.positions.get(b as usize).copied(),
+        ) else {
+            return None;
+        };
+        let midpoint = (start + end) * 0.5;
+        let origin_screen = self.project(
+            world.transform_point3(midpoint),
+            view.rect,
+            view.pixel_w,
+            view.pixel_h,
+        )?;
+        let mut unit = Vec3::ZERO;
+        unit[axis] = 0.5;
+        let tip_screen = self.project(
+            world.transform_point3(midpoint + unit),
+            view.rect,
+            view.pixel_w,
+            view.pixel_h,
+        )?;
+        let direction = tip_screen - origin_screen;
+        let pixels = direction.length();
+        if !pixels.is_finite() || pixels < 1.0 {
+            return None;
+        }
+        Some(RingCutDrag {
+            axis,
+            base_offset: offset,
+            offset,
+            start_pointer: pointer,
+            screen_dir: direction / pixels,
+            world_per_pixel: 0.5 / pixels,
+        })
+    }
+
+    /// Slide the pending Ring Cut plane with the pointer, without touching the
+    /// document: the release is the one undo step.
+    pub(super) fn slide_ring_cut(&mut self, drag: &mut RingCutDrag, pointer: Pos2) {
+        let travel = pointer - drag.start_pointer;
+        drag.offset = drag.base_offset + travel.dot(drag.screen_dir) * drag.world_per_pixel;
+        self.mesh_axis = drag.axis;
+        self.mesh_offset = drag.offset;
+        self.status = format!(
+            "Ring Cut: {}-plane at {:.3}, release to cut",
+            ["X", "Y", "Z"][drag.axis],
+            drag.offset
+        );
+    }
+
+    /// Cut at the plane the drag stopped on.
+    pub(super) fn finish_ring_cut_drag(&mut self, drag: RingCutDrag) {
+        self.mesh_axis = drag.axis;
+        self.mesh_offset = drag.offset;
+        if !self.mesh_ring_cut_ready() {
+            self.status = "Ring Cut: the plane at the release point does not cross the mesh".into();
+            return;
+        }
+        let depth = self.history.depth();
+        self.perform_mesh_action(MeshAction::RingCut);
+        if self.history.depth() > depth {
+            self.status = format!(
+                "Ring cut through the dragged plane ({}-plane at {:.3})",
+                ["X", "Y", "Z"][drag.axis],
+                drag.offset
+            );
+        }
+    }
+
+    /// Where an Insert Point click in empty space lands. The manual puts the
+    /// point on the coordinate axis plane most facing the active camera
+    /// (source 49), so the click is the pointer ray meeting that plane.
+    /// Returns the mesh-local position and the plane's axis.
+    pub(super) fn pick_empty_space_point(
+        &self,
+        world: Mat4,
+        view: PickView,
+        pointer: Pos2,
+    ) -> Option<(Vec3, usize)> {
+        let ray = self.pointer_ray(world, view.rect, view.pixel_w, view.pixel_h, pointer);
+        let origin = world.transform_point3(ray.origin);
+        let direction = world.transform_vector3(ray.dir);
+        let length = direction.length();
+        if !length.is_finite() || length < 1e-6 {
+            return None;
+        }
+        let direction = direction / length;
+        let axis = camera_facing_axis(direction);
+        if direction[axis].abs() < 1e-6 {
+            return None;
+        }
+        let distance = -origin[axis] / direction[axis];
+        if !distance.is_finite() || distance <= 0.0 {
+            return None;
+        }
+        let hit = origin + direction * distance;
+        Some((world.inverse().transform_point3(hit), axis))
+    }
+
+    /// Insert the empty-space point and select it, so it is visible in point
+    /// mode the way the manual describes.
+    pub(super) fn insert_free_point_at(&mut self, position: Vec3, axis: usize) {
+        let Some((id, mesh)) = self.pick_tool_mesh() else {
+            self.pick_tool_refusal();
+            return;
+        };
+        let (updated, point) = match lc_geom::insert_free_point(&mesh, position) {
+            Ok(result) => result,
+            Err(error) => {
+                self.status = format!("Insert Point failed: {error}");
+                return;
+            }
+        };
+        if let Err(errors) = updated.validate() {
+            self.status = format!("Mesh edit rejected: {}", errors.join("; "));
+            return;
+        }
+        if !self.commit_mesh_geometry(id, updated) {
+            return;
+        }
+        self.mesh_select_mode = MeshSelectMode::Points;
+        self.assign_mesh_components(id, vec![point]);
+        self.status = format!(
+            "Inserted a point in empty space on the {}-plane",
+            ["X", "Y", "Z"][axis.min(2)]
+        );
     }
 
     /// One Weld click: the first point waits, the second merges both at the
@@ -258,23 +408,9 @@ impl LeopardApp {
             self.status = format!("Mesh edit rejected: {}", errors.join("; "));
             return;
         }
-        let Some(node) = self.doc.scene.get(id) else {
+        if !self.commit_mesh_geometry(id, updated) {
             return;
-        };
-        let before = Shape::of(node);
-        let mut after = before.clone();
-        after.kind = match after.kind {
-            NodeKind::Mesh { geometry } => NodeKind::Mesh {
-                geometry: geometry.with_mesh(updated),
-            },
-            other => other,
-        };
-        self.history.execute(
-            &mut self.doc,
-            Box::new(SetShapesCmd {
-                edits: vec![(id, before, after)],
-            }),
-        );
+        }
         self.mesh_select_mode = MeshSelectMode::Points;
         self.assign_mesh_components(id, vec![point]);
         self.status = "Inserted a point; it is selected".into();
@@ -419,4 +555,36 @@ impl LeopardApp {
         let distance = (*origin - ray.origin).dot(normal) / denominator;
         (distance > 1e-6).then(|| ray.origin + ray.dir * distance)
     }
+}
+
+/// The cut plane one Ring Cut edge picks: the world axis the edge runs along
+/// and the offset of the edge's midpoint on that axis.
+fn ring_cut_plane(mesh: &Mesh, a: u32, b: u32) -> Option<(usize, f32)> {
+    let (Some(start), Some(end)) = (
+        mesh.positions.get(a as usize).copied(),
+        mesh.positions.get(b as usize).copied(),
+    ) else {
+        return None;
+    };
+    let direction = (end - start).normalize_or_zero();
+    if direction == Vec3::ZERO {
+        return None;
+    }
+    Some((
+        camera_facing_axis(direction),
+        (start[camera_facing_axis(direction)] + end[camera_facing_axis(direction)]) * 0.5,
+    ))
+}
+
+/// The axis of the coordinate plane most facing the camera: the largest
+/// view-direction component, with the lowest index winning a tie so the
+/// choice is stable.
+fn camera_facing_axis(direction: Vec3) -> usize {
+    let mut axis = 0;
+    for candidate in 1..3 {
+        if direction[candidate].abs() > direction[axis].abs() {
+            axis = candidate;
+        }
+    }
+    axis
 }

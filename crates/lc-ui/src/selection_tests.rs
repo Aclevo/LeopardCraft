@@ -137,6 +137,7 @@ fn test_app(label: &str) -> (LeopardApp, TestRoot) {
         scalpel_start: None,
         pick_tool: None,
         pick_start: None,
+        ring_cut_drag: None,
         mesh_weld_to: lc_geom::WeldTarget::default(),
         mesh_subdivide_levels: 1,
         mesh_subdivide_scheme: lc_geom::SubdivisionKind::default(),

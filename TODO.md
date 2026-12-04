@@ -1836,9 +1836,15 @@ and stop the harness knowledge from being re-derived every time.
 - [ ] Choose the next mission. `AGENTS.md` says the index has no next dispatch,
       so pick the next vertical slice from `docs/cheetah3d-parity.md` or the
       open rows above and update the mission status when it lands.
-- [ ] Close the two recorded G37 pick-tool gaps: Ring Cut drag-to-slide and
+- [x] Close the two recorded G37 pick-tool gaps: Ring Cut drag-to-slide and
       Insert Point placement in empty space, both built on the pick-tool
-      plumbing that just landed.
+      plumbing that just landed. Done 2026-12-04: Ring Cut keeps the axis plane
+      from the clicked edge, slides it with the pointer while the button is
+      held and cuts on release (a plain click still cuts at the midpoint), and
+      Insert Point adds a selected loose point on the coordinate plane most
+      facing the camera through `lc_geom::insert_free_point`. Each is one undo
+      step; Create Polygon still cannot build a face from a loose point, which
+      `docs/cheetah3d-parity.md` records.
 - [x] Run `scripts/prune-target.sh --dry-run` after the rebuild. The 0.37 graph
       Done 2026-12-04: the dry run reports 3.2G reclaimable of the 5.5G under
       `target/`; the deletion itself is left to the user.

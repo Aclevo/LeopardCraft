@@ -1274,7 +1274,7 @@ selection from the menu. The pick-driven set is small, and every one of them is
   groups; the groups are bridged.
 - **Insert Point** (source 49): a click inserts a point where the cursor is —
   inside a polygon (which is split into triangles), on an edge, or in empty
-  space on the camera-facing plane.
+  space on the coordinate axis plane most facing the camera.
 - **Fill Hole** (source 38): already implemented as a border-click tool.
 
 Everything else in the polygon menu is selection-driven rather than
@@ -1289,8 +1289,10 @@ operation's input is a picked point, edge or loop. Subdivide, Triangulate and
 Clone are selection-driven in the source application and stay menu actions.
 Every pick-driven tool now has a click form: Scalpel with its chained cuts,
 Fill Hole's border click, and Ring Cut, Weld, Bridge and Insert Point through
-the same mutually exclusive **Click tool** selector. Two documented behaviours
-remain gaps: Ring Cut cuts the plane perpendicular to the clicked edge instead
-of sliding on drag or moving along normals, and Insert Point refuses empty-space
-clicks because an isolated camera-plane point has no representation in the
-document model.
+the same mutually exclusive **Click tool** selector. Ring Cut cuts the plane
+through the clicked edge and slides it while the pointer drags before release;
+the manual's Shift-drag normal move is still a gap. Insert Point adds a point in
+empty space on the coordinate plane most facing the camera, carried as an
+unreferenced mesh position, but Create Polygon here closes selected boundary
+loops rather than building a face from free points, so the manual's "build up a
+new mesh with the create polygon tool" remains a gap.

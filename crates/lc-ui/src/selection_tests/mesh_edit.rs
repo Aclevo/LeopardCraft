@@ -3597,6 +3597,91 @@ fn insert_point_click_tool_splits_a_clicked_edge() {
 }
 
 #[test]
+fn ring_cut_drag_slides_the_plane_before_the_release_cuts() {
+    let (mut harness, _root, id) = pick_tool_harness("input-ring-cut-drag", MeshPickTool::RingCut);
+    let depth = harness.app.history.depth();
+    let start = pick_tool_project(&harness, id, glam::Vec3::new(0.0, 0.0, -1.0));
+    let target = pick_tool_project(&harness, id, glam::Vec3::new(0.6, 0.0, -1.0));
+    harness.drag(Surface::Viewport, start, target, egui::Modifiers::default());
+
+    assert_eq!(
+        harness.app.history.depth(),
+        depth + 1,
+        "the release commits exactly one cut"
+    );
+    assert!(
+        harness.app.ring_cut_drag.is_none(),
+        "the drag ends with the release"
+    );
+    let offset = harness.app.mesh_offset;
+    assert!(
+        offset > 0.25,
+        "dragging towards +X moved the plane off the edge midpoint, got {offset}"
+    );
+    let mesh = selected_mesh(&harness.app, id);
+    assert!(
+        mesh.positions
+            .iter()
+            .any(|position| (position.x - offset).abs() < 1e-4),
+        "the new loop lies on the dragged plane at {offset}, got {:?}",
+        mesh.positions
+    );
+    assert!(mesh.polygons.len() > 1, "the plane still crossed the quad");
+    assert!(mesh.validate().is_ok());
+
+    harness.undo_via_menu();
+    let mesh = selected_mesh(&harness.app, id);
+    assert_eq!(mesh.polygons.len(), 1, "one undo restores the single quad");
+    assert_eq!(mesh.positions.len(), 4);
+}
+
+#[test]
+fn insert_point_click_tool_places_a_point_in_empty_space() {
+    let (mut harness, _root, id) =
+        pick_tool_harness("input-insert-empty-space", MeshPickTool::InsertPoint);
+    let depth = harness.app.history.depth();
+    let rect = harness.app.last_viewport_rect;
+    let empty = egui::Pos2::new(rect.min.x + 40.0, rect.min.y + 40.0);
+    harness.click(Surface::Viewport, empty, egui::Modifiers::default());
+
+    assert_eq!(harness.app.history.depth(), depth + 1);
+    let mesh = selected_mesh(&harness.app, id);
+    assert_eq!(mesh.positions.len(), 5, "one point was added");
+    assert_eq!(mesh.polygons.len(), 1, "no polygon was split");
+    assert!(
+        mesh.polygons[0]
+            .corners
+            .iter()
+            .all(|corner| corner.point != 4),
+        "the new point is loose"
+    );
+    assert!(mesh.validate().is_ok());
+    assert_eq!(harness.app.mesh_select_mode, MeshSelectMode::Points);
+    assert!(
+        harness.app.mesh_selected.contains(&4),
+        "the new point is selected, got {:?}",
+        harness.app.mesh_selected
+    );
+
+    let evaluated = harness.app.evaluate();
+    let world = evaluated.node(id).expect("the mesh is evaluated").world;
+    let point = world.transform_point3(mesh.positions[4]);
+    let on_plane = [point.x.abs(), point.y.abs(), point.z.abs()]
+        .into_iter()
+        .filter(|component| *component < 1e-4)
+        .count();
+    assert_eq!(
+        on_plane, 1,
+        "the point sits on one coordinate plane, got {point:?}"
+    );
+
+    harness.undo_via_menu();
+    let mesh = selected_mesh(&harness.app, id);
+    assert_eq!(mesh.positions.len(), 4, "one undo removes the point");
+    assert_eq!(mesh.polygons.len(), 1);
+}
+
+#[test]
 fn pick_tool_menu_entries_are_exclusive_with_the_other_click_tools() {
     let (mut harness, _root, _id) = pick_tool_harness("input-pick-tool-menu", MeshPickTool::Weld);
     harness.frame(Surface::Shell, Vec::new(), egui::Modifiers::default());
