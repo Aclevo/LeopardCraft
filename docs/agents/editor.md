@@ -96,6 +96,15 @@ nothing behavior and lifecycle write failures.
 scripts/check-lane.sh editor
 ```
 
+Menu-bar interaction is pointer-driven in egui 0.37: a menu opens when the
+pointer enters its title, moving onto a sibling title switches to that menu, and
+a click on any title closes the bar — so a click on a second title dismisses the
+bar instead of opening that menu. A newly opened popup's first frame is an
+invisible sizing pass whose widgets report themselves as disabled. The harness
+helpers (`hover`, `settle`, `open_menu`, `close_menu`, `open_submenu`) already
+follow those rules, so use them rather than clicking a menu title, and keep
+`selection_tests/menus.rs` passing when a dependency bump changes popup code.
+
 The lane check covers `lc-ui` formatting, clippy and tests. It does not provide
 a display or GPU, so it cannot prove visual appearance. Say what was not
 visually verified; launch the editor separately only when asked and with a

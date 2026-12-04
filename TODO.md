@@ -1811,16 +1811,26 @@ and stop the harness knowledge from being re-derived every time.
       `system_fonts` default stays off, so the bundled epaint font set still
       applies. Actual copy/paste and glyph rendering were not exercised in a
       running GUI.
-- [ ] Write the egui menu assumptions into `docs/agents/editor.md`: menus open
+- [x] Write the egui menu assumptions into `docs/agents/editor.md`: menus open
+      Done 2026-12-04: `docs/agents/editor.md` records open-on-enter,
+      switch-on-hover and click-closes-title (including the sibling case), the
+      invisible sizing-pass frame, the harness helpers to use, and
+      `selection_tests/menus.rs` as the guard for the next bump.
       on pointer entry, switch on hover, close when their own title is clicked,
       and a new popup's first frame is an invisible sizing pass whose widgets
       report themselves disabled. Consider reporting the click-through
       behaviour upstream instead of working around it.
-- [ ] Review grouped version bumps for the egui family by hand. One grouped
+- [x] Review grouped version bumps for the egui family by hand. One grouped
+      Done 2026-12-04: `.github/dependabot.yml` now says to treat the egui/eframe
+      pair as a deliberate task and to diff
+      `cargo tree -p leopardcraft --target <host>` across the bump; that check
+      is what caught the dropped `clipboard` feature.
       minor bump produced 13 deprecations, two behaviour changes and a harness
       rewrite, so record in `.github/dependabot.yml` (or a bump checklist) that
       `egui`/`eframe` arrive as a deliberate task.
-- [ ] Update the README controls once the menu question is settled: the bump
+- [x] Update the README controls once the menu question is settled: the bump
+      Done 2026-12-04: the README Editor section states the hover, switch and
+      click-to-close rules now that `selection_tests/menus.rs` pins them.
       changed user-visible menu switching, and `AGENTS.md` asks for README edits
       when controls change.
 - [ ] Choose the next mission. `AGENTS.md` says the index has no next dispatch,
@@ -1829,7 +1839,9 @@ and stop the harness knowledge from being re-derived every time.
 - [ ] Close the two recorded G37 pick-tool gaps: Ring Cut drag-to-slide and
       Insert Point placement in empty space, both built on the pick-tool
       plumbing that just landed.
-- [ ] Run `scripts/prune-target.sh --dry-run` after the rebuild. The 0.37 graph
+- [x] Run `scripts/prune-target.sh --dry-run` after the rebuild. The 0.37 graph
+      Done 2026-12-04: the dry run reports 3.2G reclaimable of the 5.5G under
+      `target/`; the deletion itself is left to the user.
       recompiled `lc-ui` and its dependencies, and no Cargo GC removes the stale
       units.
 

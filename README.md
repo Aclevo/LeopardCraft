@@ -77,7 +77,9 @@ The fixed workspace is laid out like a classic Mac modeller: a menu bar and
 original vector-icon toolbar, a `3D view | UVs | Nodes` switcher above the
 viewport, a Properties column over an `Objects | Morphs | Takes | Layers |
 Console` browser, a material-sphere shelf, a full-width timeline and a separate
-Render Manager window.
+Render Manager window. Menus follow the classic pointer rules: hovering a title
+opens it, moving along the bar switches the open menu, and clicking a title
+closes the bar.
 
 - **3D Viewport** — wgpu shaded/wireframe display with a blue-grey gradient,
   light floor grid, white selected wireframe, light and camera helpers,

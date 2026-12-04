@@ -30,6 +30,11 @@ updates:
       interval: "weekly"
     # Read the grouped Cargo bump for breaking changes: the crates move
     # together, so CI has to pass on the combination, not crate by crate.
+    # Treat the egui/eframe pair as a deliberate task. 0.37 alone needed id
+    # renames, a menu-bar harness rewrite and an explicit `clipboard` feature
+    # that 0.36 had enabled unconditionally, so compare
+    # `cargo tree -p leopardcraft --target <host>` before and after: a feature
+    # default can change what is compiled without touching this manifest.
     groups:
       cargo:
         patterns: ["*"]
