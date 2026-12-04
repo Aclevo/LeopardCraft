@@ -64,7 +64,7 @@ cargo run -p leopardcraft -- --headless export \
   --scene scene.lcscene --out model.glb
 
 # Full gate: fmt, clippy -D warnings, all tests including the MCP smoke test,
-# and git diff --check
+# the headless selftest and git diff --check
 scripts/check.sh
 
 # Fast per-lane check for one agent lane (see "Multi-agent lanes")
@@ -102,9 +102,9 @@ one clippy graph added 238 unit directories (~0.3G) that nothing else removes,
 and because the script keeps the newest unit directory per package,
 alternating clippy and test graphs rebuild each other's pruned units.
 
-The `scripts/check.sh` clippy step is stricter than CI (`-D warnings`). CI also
-runs the headless selftest and, through `cargo test --workspace`, the MCP smoke
-test. On Linux the GUI build needs the X11, Wayland,
+CI runs the same steps as `scripts/check.sh`: clippy with `-D warnings`, the
+workspace tests (including the MCP smoke test) and the headless selftest. On
+Linux the GUI build needs the X11, Wayland,
 xkbcommon and Vulkan development packages listed in
 `.github/workflows/ci.yml`; headless tests do not need a display.
 

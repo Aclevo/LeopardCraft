@@ -36,7 +36,9 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Clippy
-        run: cargo clippy --workspace --all-targets
+        # Same strictness as scripts/check.sh: deprecation warnings are
+        # regressions, and a dependency bump is where they arrive.
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Tests
         run: cargo test --workspace

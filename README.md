@@ -60,7 +60,7 @@ output and OBJ/STL/GLB round-trips in a temporary directory.
 
 AI coding agents should start with [`AGENTS.md`](AGENTS.md) for the architecture
 map, task recipes and conventions; `scripts/check.sh` runs the full workspace
-gate, including a real MCP handshake smoke test. The repository is split into
+gate, including a real MCP handshake smoke test and the headless selftest. The repository is split into
 six agent lanes with scoped briefs under [`docs/agents/`](docs/agents/README.md);
 `scripts/check-lane.sh <lane>` runs one lane's fast gate, `.claude/agents/`
 exposes the same lanes as Claude Code project subagents, and `.agents/` provides

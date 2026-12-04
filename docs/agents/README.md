@@ -191,7 +191,7 @@ A lane is done only when:
 Merge order follows the dependency graph: geometry → document → rendering and
 interchange → editor and automation. After merging a batch, the integrator runs
 `scripts/check.sh` (fmt, clippy with `-D warnings`, the workspace tests, the MCP
-smoke test and `git diff --check`). A lane check is an inner loop and is not a
+smoke test, the headless selftest and `git diff --check`). A lane check is an inner loop and is not a
 merge proof: it does not compile dependents.
 
 Rebase or re-apply a lane's work before its check; never report a pre-merge pass

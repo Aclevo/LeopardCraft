@@ -5,7 +5,9 @@
 # picture. Intended for humans and AI coding agents; CI runs the same build and
 # test steps, and `cargo test --workspace` already includes the MCP smoke test.
 # The explicit MCP step makes a launch/protocol regression visible in the gate
-# output even when the general test step is noisy.
+# output even when the general test step is noisy. The headless selftest covers
+# evaluation, round-trips and PNG/EXR output, which no unit test drives
+# end-to-end, and mirrors the last step of CI.
 
 set -u
 
@@ -30,6 +32,7 @@ run cargo fmt --all -- --check
 run cargo clippy --workspace --all-targets -- -D warnings
 run cargo test --workspace
 run cargo test -p leopardcraft --test mcp_smoke
+run cargo run -p leopardcraft -- --headless selftest
 # Check the working tree and the index: `git diff --check` alone ignores
 # changes that are already staged for commit.
 run git diff --check

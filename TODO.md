@@ -1779,12 +1779,15 @@ and stop the harness knowledge from being re-derived every time.
       already (`9cb48ba…0388841`), so a bot rebase can drop a hand-written
       commit. Done 2026-12-04: rebase-merged #10 (`4d95042` the bump, `366bd70`
       the editor fix) and #9 (`b40c2f7`), so `main` carries both updates.
-- [ ] Make CI as strict as `scripts/check.sh`. `ci.yml` runs
+- [x] Make CI as strict as `scripts/check.sh`. `ci.yml` runs
       `cargo clippy --workspace --all-targets` without `-D warnings` while the
       gate uses `-D warnings`, so a deprecation-only regression passes CI and
       breaks the gate. Add the flag, and add
       `cargo run -p leopardcraft -- --headless selftest` to `scripts/check.sh`
-      so the render path the gate never runs is covered locally too.
+      so the render path the gate never runs is covered locally too. Done
+      2026-12-04: CI's clippy step passes `-D warnings`, the gate runs the
+      selftest as its own step, and `AGENTS.md`, `docs/agents/README.md` and
+      `README.md` describe both.
 - [ ] Decide and test menu-bar click-through. In egui 0.37 a click on the title
       of an already-open menu dismisses the bar instead of opening that menu,
       and `crates/lc-ui/src/selection_tests.rs` now avoids that path (hover to
