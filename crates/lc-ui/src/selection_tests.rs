@@ -9,6 +9,8 @@ mod animation;
 mod deform;
 #[path = "selection_tests/documents.rs"]
 mod documents;
+#[path = "selection_tests/menus.rs"]
+mod menus;
 #[path = "selection_tests/mesh_edit.rs"]
 mod mesh_edit;
 #[path = "selection_tests/scene_edit.rs"]
@@ -652,6 +654,12 @@ impl InputHarness {
             .unwrap_or_else(|| panic!("menu item {key:?} was not rendered in the last shell frame"))
     }
 
+    /// The recorded rect and enabled state of a menu entry, or `None` when the
+    /// entry was not rendered in the last shell frame.
+    fn menu_hit(&self, key: &str) -> Option<(Rect, bool)> {
+        ui_test_support::menu_hit(key)
+    }
+
     /// Move the pointer to a point without pressing a button.
     fn hover(&mut self, pos: Pos2) {
         self.frame(
@@ -674,7 +682,8 @@ impl InputHarness {
         // switches away from an open sibling on hover, but a click on the title
         // of an already-open menu closes it again, so a click cannot switch
         // between menus. Enter the title with the pointer instead, and only
-        // click when no menu is open to switch away from.
+        // click when no menu is open to switch away from. Pinned by
+        // `selection_tests::menus`.
         self.hover(rect.center());
         if !egui::Popup::is_any_open(&self.ctx) {
             self.click(Surface::Shell, rect.center(), egui::Modifiers::default());

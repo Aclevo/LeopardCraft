@@ -1788,11 +1788,15 @@ and stop the harness knowledge from being re-derived every time.
       2026-12-04: CI's clippy step passes `-D warnings`, the gate runs the
       selftest as its own step, and `AGENTS.md`, `docs/agents/README.md` and
       `README.md` describe both.
-- [ ] Decide and test menu-bar click-through. In egui 0.37 a click on the title
+- [x] Decide and test menu-bar click-through. In egui 0.37 a click on the title
       of an already-open menu dismisses the bar instead of opening that menu,
       and `crates/lc-ui/src/selection_tests.rs` now avoids that path (hover to
       open, click only when nothing is open), so no test covers it. Either
       accept the behaviour and pin it with a test, or restore click-to-switch.
+      Done 2026-12-04: kept egui's behaviour. `selection_tests/menus.rs` pins
+      hover switching, click-to-dismiss on both the open title and a sibling
+      title, and click-to-open on a closed bar; it also records that hover only
+      switches and never opens a closed bar.
 - [ ] Verify clipboard and fonts in a real editor run. 0.37 adds
       `wl-clipboard-rs`, `os_pipe`, `tree_magic_mini`, `petgraph`, `nom` and
       changes premultiplied-alpha image copies plus system-font discovery, so

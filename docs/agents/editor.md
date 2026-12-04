@@ -33,7 +33,8 @@ second source of scene truth.
 - `viewport.rs` — wgpu offscreen viewport and overlays.
 - `selection.rs` — shared selection predicates.
 - `selection_tests.rs` plus `selection_tests/` — shared UI test harness and the
-  scene-edit, viewport, mesh, deform, animation and document workflow tests.
+  scene-edit, viewport, mesh, deform, animation, menu-bar and document
+  workflow tests.
 - `lifecycle.rs`, `recovery.rs`, `lifecycle_harness.rs` — open/save/close,
   autosave and recovery.
 - `theme.rs`, `icons.rs` — visual chrome.
