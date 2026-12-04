@@ -652,12 +652,41 @@ impl InputHarness {
             .unwrap_or_else(|| panic!("menu item {key:?} was not rendered in the last shell frame"))
     }
 
+    /// Move the pointer to a point without pressing a button.
+    fn hover(&mut self, pos: Pos2) {
+        self.frame(
+            Surface::Shell,
+            vec![egui::Event::PointerMoved(pos)],
+            egui::Modifiers::default(),
+        );
+    }
+
+    /// Settle on the frame egui draws after a popup's invisible sizing pass,
+    /// whose widgets report themselves as disabled.
+    fn settle(&mut self) {
+        self.frame(Surface::Shell, Vec::new(), egui::Modifiers::default());
+    }
+
     fn open_menu(&mut self, top_key: &str) -> Rect {
         let (rect, enabled) = self.menu_item(top_key);
         assert!(enabled, "top-level menu {top_key:?} should be enabled");
-        self.click(Surface::Shell, rect.center(), egui::Modifiers::default());
-        self.frame(Surface::Shell, Vec::new(), egui::Modifiers::default());
+        // egui opens a menu-bar menu when the pointer enters its title and
+        // switches away from an open sibling on hover, but a click on the title
+        // of an already-open menu closes it again, so a click cannot switch
+        // between menus. Enter the title with the pointer instead, and only
+        // click when no menu is open to switch away from.
+        self.hover(rect.center());
+        if !egui::Popup::is_any_open(&self.ctx) {
+            self.click(Surface::Shell, rect.center(), egui::Modifiers::default());
+        }
+        self.settle();
         rect
+    }
+
+    fn close_menu(&mut self, top_key: &str) {
+        let rect = self.open_menu(top_key);
+        self.click(Surface::Shell, rect.center(), egui::Modifiers::default());
+        self.settle();
     }
 
     fn click_menu_item(&mut self, key: &str) {
@@ -668,8 +697,12 @@ impl InputHarness {
     }
 
     fn open_submenu(&mut self, key: &str) {
-        self.click_menu_item(key);
-        self.frame(Surface::Shell, Vec::new(), egui::Modifiers::default());
+        // egui opens a submenu as soon as the pointer enters its button, and a
+        // click would toggle it shut again, so the pointer move is the gesture.
+        let (rect, enabled) = self.menu_item(key);
+        assert!(enabled, "submenu {key:?} should be enabled");
+        self.hover(rect.center());
+        self.settle();
     }
 
     fn open_context_menu(&mut self, id: NodeId) {

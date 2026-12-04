@@ -933,7 +933,7 @@ fn split_is_polygon_mode_only_and_one_undo_per_copy() {
         harness.menu_item("Tools:Split").1,
         "polygon mode enables the menu command"
     );
-    harness.open_menu("menu:Tools"); // close the menu again
+    harness.close_menu("menu:Tools");
 
     // Source 39 copies "all tags and selections" to the new object.
     {

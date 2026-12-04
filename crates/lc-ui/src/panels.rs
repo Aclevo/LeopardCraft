@@ -2846,7 +2846,11 @@ impl LeopardApp {
                             Vec2::splat(14.0),
                         );
                         if ui
-                            .interact(hit, ui.id().with(("expand", index, row.id)), Sense::click())
+                            .interact(
+                                hit,
+                                ui.scope_id().with(("expand", index, row.id)),
+                                Sense::click(),
+                            )
                             .clicked()
                         {
                             toggle_collapsed = Some(row.id);
@@ -2858,7 +2862,7 @@ impl LeopardApp {
                         if ui
                             .interact(
                                 dot_hit,
-                                ui.id().with(("eye", index, row.id)),
+                                ui.scope_id().with(("eye", index, row.id)),
                                 Sense::click(),
                             )
                             .clicked()
@@ -2873,7 +2877,7 @@ impl LeopardApp {
                         if ui
                             .interact(
                                 render_hit,
-                                ui.id().with(("renderable", index, row.id)),
+                                ui.scope_id().with(("renderable", index, row.id)),
                                 Sense::click(),
                             )
                             .clicked()
@@ -2888,7 +2892,7 @@ impl LeopardApp {
                         if ui
                             .interact(
                                 lock_hit,
-                                ui.id().with(("locked", index, row.id)),
+                                ui.scope_id().with(("locked", index, row.id)),
                                 Sense::click(),
                             )
                             .clicked()

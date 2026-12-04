@@ -810,7 +810,7 @@ fn shader_graph_ui(ui: &mut egui::Ui, material: &mut Material, selected: &mut Op
         let rect = node_rect(position);
         let response = ui.interact(
             rect,
-            ui.id().with(("shader-node", id)),
+            ui.scope_id().with(("shader-node", id)),
             Sense::click_and_drag(),
         );
         if response.clicked() {
@@ -1842,7 +1842,7 @@ impl LeopardApp {
                 if ui
                     .interact(
                         row_rect,
-                        ui.id().with(("curve_row", row_index)),
+                        ui.scope_id().with(("curve_row", row_index)),
                         Sense::click(),
                     )
                     .clicked()
@@ -1931,7 +1931,7 @@ impl LeopardApp {
                     && ui
                         .interact(
                             interp_rect,
-                            ui.id().with(("curve_interp", row_index)),
+                            ui.scope_id().with(("curve_interp", row_index)),
                             Sense::click(),
                         )
                         .clicked()
@@ -1961,7 +1961,7 @@ impl LeopardApp {
                     if ui
                         .interact(
                             delete_rect,
-                            ui.id().with(("curve_delete", row_index)),
+                            ui.scope_id().with(("curve_delete", row_index)),
                             Sense::click(),
                         )
                         .clicked()
@@ -2103,8 +2103,11 @@ impl LeopardApp {
         }
         let value_y =
             |value: f32| rect.bottom() - 6.0 - (value - min) / (max - min) * (rect.height() - 12.0);
-        let canvas_response =
-            ui.interact(rect, ui.id().with("curve_canvas"), Sense::click_and_drag());
+        let canvas_response = ui.interact(
+            rect,
+            ui.scope_id().with("curve_canvas"),
+            Sense::click_and_drag(),
+        );
         let fps = self.playback.fps.max(1.0);
         let time_at = |x: f32| {
             start + ((x - rect.left()) / rect.width().max(1.0)).clamp(0.0, 1.0) * (end - start)

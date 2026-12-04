@@ -72,7 +72,7 @@ impl LeopardApp {
         let prompt = action.prompt();
         let mut choice = None;
         egui::Window::new("Unsaved Changes")
-            .id(egui::Id::new("unsaved_changes_dialog"))
+            .id(egui::Id::unique("unsaved_changes_dialog"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
@@ -133,7 +133,7 @@ impl LeopardApp {
         };
         let mut choice = None;
         egui::Window::new("Import Report")
-            .id(egui::Id::new("import_report_dialog"))
+            .id(egui::Id::unique("import_report_dialog"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
@@ -188,7 +188,7 @@ impl LeopardApp {
             .unwrap_or_else(|| "an unknown time".into());
         let mut choice = None;
         egui::Window::new("Recover Unsaved Work")
-            .id(egui::Id::new("recovery_dialog"))
+            .id(egui::Id::unique("recovery_dialog"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
