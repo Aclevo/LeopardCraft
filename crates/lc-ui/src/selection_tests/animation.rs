@@ -3093,7 +3093,7 @@ fn fcurve_keyboard_shortcuts_survive_non_text_widget_focus() {
         .select_keys_in_box(target, &clip, (0.0, 0.0), (0.0, 10.0), false));
     harness
         .ctx
-        .memory_mut(|memory| memory.request_focus(egui::Id::new("a_clicked_button")));
+        .memory_mut(|memory| memory.request_focus(egui::Id::unique("a_clicked_button")));
     assert!(!harness.ctx.text_edit_focused());
     harness.press_key(egui::Key::C, egui::Modifiers::COMMAND);
     assert_eq!(harness.app.curve_clipboard.keys.len(), 1);

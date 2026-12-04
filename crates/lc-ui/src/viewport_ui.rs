@@ -203,7 +203,7 @@ impl LeopardApp {
             };
             let item = ui.interact(
                 hit,
-                ui.id().with(("viewport_mode", index)),
+                ui.scope_id().with(("viewport_mode", index)),
                 if interactive {
                     Sense::click()
                 } else {
