@@ -1765,6 +1765,58 @@ briefs and the orchestration playbook live under `docs/agents/`.
       (`app/tests/mcp_smoke.rs`) covers the launch and handshake the approval
       gates.
 
+## 9. Dependency bumps and the local gate
+
+Found while following up the 2026-12-04 Dependabot pull requests: #9
+(`sigstore/cosign-installer` 4.1.4) and #10 (`eframe`/`egui` 0.36.2 → 0.37.0).
+The 0.37 bump compiled but needed the `Id::unique`/`Ui::scope_id` renames and a
+menu-bar interaction rewrite in the UI test harness (commit `f968ba4` on
+`dependabot/cargo/cargo-b75d8a0fea`). These items keep that class of bump cheap
+and stop the harness knowledge from being re-derived every time.
+
+- [x] Land the 0.37 fix before Dependabot can rebase it away: merge #9 and #10,
+      or cherry-pick `f968ba4` onto `main`. The branch was force-pushed once
+      already (`9cb48ba…0388841`), so a bot rebase can drop a hand-written
+      commit. Done 2026-12-04: rebase-merged #10 (`4d95042` the bump, `366bd70`
+      the editor fix) and #9 (`b40c2f7`), so `main` carries both updates.
+- [ ] Make CI as strict as `scripts/check.sh`. `ci.yml` runs
+      `cargo clippy --workspace --all-targets` without `-D warnings` while the
+      gate uses `-D warnings`, so a deprecation-only regression passes CI and
+      breaks the gate. Add the flag, and add
+      `cargo run -p leopardcraft -- --headless selftest` to `scripts/check.sh`
+      so the render path the gate never runs is covered locally too.
+- [ ] Decide and test menu-bar click-through. In egui 0.37 a click on the title
+      of an already-open menu dismisses the bar instead of opening that menu,
+      and `crates/lc-ui/src/selection_tests.rs` now avoids that path (hover to
+      open, click only when nothing is open), so no test covers it. Either
+      accept the behaviour and pin it with a test, or restore click-to-switch.
+- [ ] Verify clipboard and fonts in a real editor run. 0.37 adds
+      `wl-clipboard-rs`, `os_pipe`, `tree_magic_mini`, `petgraph`, `nom` and
+      changes premultiplied-alpha image copies plus system-font discovery, so
+      copy/paste, glyph coverage for non-Latin scene names and the startup cost
+      are still untested headlessly.
+- [ ] Write the egui menu assumptions into `docs/agents/editor.md`: menus open
+      on pointer entry, switch on hover, close when their own title is clicked,
+      and a new popup's first frame is an invisible sizing pass whose widgets
+      report themselves disabled. Consider reporting the click-through
+      behaviour upstream instead of working around it.
+- [ ] Review grouped version bumps for the egui family by hand. One grouped
+      minor bump produced 13 deprecations, two behaviour changes and a harness
+      rewrite, so record in `.github/dependabot.yml` (or a bump checklist) that
+      `egui`/`eframe` arrive as a deliberate task.
+- [ ] Update the README controls once the menu question is settled: the bump
+      changed user-visible menu switching, and `AGENTS.md` asks for README edits
+      when controls change.
+- [ ] Choose the next mission. `AGENTS.md` says the index has no next dispatch,
+      so pick the next vertical slice from `docs/cheetah3d-parity.md` or the
+      open rows above and update the mission status when it lands.
+- [ ] Close the two recorded G37 pick-tool gaps: Ring Cut drag-to-slide and
+      Insert Point placement in empty space, both built on the pick-tool
+      plumbing that just landed.
+- [ ] Run `scripts/prune-target.sh --dry-run` after the rebuild. The 0.37 graph
+      recompiled `lc-ui` and its dependencies, and no Cargo GC removes the stale
+      units.
+
 ## Suggested order
 
 1. **Animation Core** — continue with G33 channel addresses, grouped channels
